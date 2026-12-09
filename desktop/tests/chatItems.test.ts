@@ -120,6 +120,16 @@ test("a nurb tool with no named part reads as its own words", () => {
   assert.deepEqual(toolWords("list_project_parts", "nurb", undefined), ["list", "project parts"]);
 });
 
+test("web tools name their query and say what the agent is doing", () => {
+  const input = '{"project_id":"p1","query":"VESA MIS-D 100 hole spacing"}';
+  assert.deepEqual(toolWords("search_web", "nurb", input), ["search", "VESA MIS-D 100 hole spacing"]);
+  assert.deepEqual(toolWords("read_web", "nurb", '{"project_id":"p1","urls":["https://example.org/datasheet"]}'), ["read", "example.org"]);
+  const searching = fold([[{ type: "tool_call", id: "t2", title: "search_web", kind: "nurb", status: "in_progress" }, START]]);
+  const reading = fold([[{ type: "tool_call", id: "t3", title: "read_web", kind: "nurb", status: "in_progress" }, START]]);
+  assert.equal(activity(searching), "searching the web");
+  assert.equal(activity(reading), "reading sources");
+});
+
 test("the words landing clear the finished steps before them, not the failures", () => {
   const items = fold([
     [{ type: "tool_call", id: "t1", title: "Read", kind: "read", status: "in_progress" }, START],

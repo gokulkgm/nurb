@@ -87,6 +87,8 @@ const ACTIVITY: [RegExp, string][] = [
   [/^record_measurement$/, "noting the sizes"],
   [/^ask_measurement$/, "asking for a size"],
   [/^find_photos$/, "looking at the photos"],
+  [/^search_web$/, "searching the web"],
+  [/^read_web$/, "reading sources"],
   [/^(set|delete)_label$/, "labelling the part"],
   [/^(write|edit)_(part|shared)_source$|^run_build$/, "building the part"],
   [/^(render|inspect|check|verify|compare)/, "checking the part"],
@@ -149,8 +151,16 @@ function subject(input: string | undefined): string | null {
   const parsed = payload(input);
   if (!parsed || typeof parsed !== "object") return null;
   const named = parsed as Record<string, unknown>;
-  const name = named.part_name ?? named.name;
-  return typeof name === "string" ? name : null;
+  const name = named.part_name ?? named.name ?? named.query;
+  if (typeof name === "string") return name;
+  const urls = named.urls;
+  const first = Array.isArray(urls) ? urls[0] : null;
+  if (typeof first !== "string") return null;
+  try {
+    return new URL(first).hostname;
+  } catch {
+    return null;
+  }
 }
 
 /** Verb and object for one tool call, in the words the card prints. */

@@ -25,6 +25,7 @@ mod sessions;
 mod supervisor;
 mod turns;
 mod v1;
+mod web_search;
 
 use std::path::PathBuf;
 
@@ -556,6 +557,9 @@ pub fn run() {
             own_model::own_model_setup,
             own_model::own_model_server_models,
             own_model::own_model_save,
+            web_search::web_search_setup,
+            web_search::web_search_save,
+            web_search::web_search_remove,
             provision::provision_status,
             provision::parts_import_ok,
             provision::provision,

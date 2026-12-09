@@ -130,6 +130,44 @@ def serving(home, port=None, command=SERVE):
         proc.wait()
 
 
+def bearer_json(url, method, body=None, token=None):
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(url, data=data, method=method)
+    if body is not None:
+        request.add_header("Content-Type", "application/json")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return response.status, json.loads(response.read())
+
+
+def test_the_web_search_key_route_is_bearer_guarded_and_never_returns_the_key(home, monkeypatch):
+    monkeypatch.delenv("EXA_API_KEY", raising=False)
+    with serving(home, free_port()) as url:
+        token = state_of(home)["token"]
+        endpoint = f"{url}/api/web-search"
+        with pytest.raises(urllib.error.HTTPError) as refused:
+            bearer_json(endpoint, "GET")
+        assert refused.value.code == 401
+
+        status, body = bearer_json(endpoint, "GET", token=token)
+        assert (status, body) == (200, {"configured": False, "source": None})
+        status, body = bearer_json(endpoint, "POST", {"key": "secret-key"}, token=token)
+        assert (status, body) == (200, {"configured": True, "source": "settings"})
+        assert "secret-key" not in json.dumps(body)
+        status, body = bearer_json(endpoint, "DELETE", token=token)
+        assert (status, body) == (200, {"configured": False, "source": None})
+
+    # Nothing wrote the key down: the next serve of the same home starts without it.
+    with serving(home, free_port()) as url:
+        endpoint = f"{url}/api/web-search"
+        bearer_json(endpoint, "POST", {"key": "secret-key"}, token=token)
+    with serving(home, free_port()) as url:
+        endpoint = f"{url}/api/web-search"
+        _, body = bearer_json(endpoint, "GET", token=token)
+        assert body == {"configured": False, "source": None}
+
+
 def test_a_home_keeps_its_token_and_port_across_serves(home):
     """A connect command the user pasted into an agent has to keep working after a
     restart, so the token and the port outlive the process that minted them."""

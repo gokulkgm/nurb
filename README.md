@@ -28,7 +28,7 @@ The chat inside the app runs the agent you already have: Claude Code, Codex, Ant
 
 **Coming from nurb 0.x?** The update brings your projects across on its own the first time 1.0 opens, parts, notes, measurements and all. A folder that doesn't make it says so, and **Import folder** brings it over by hand.
 
-**Your parts stay on your computer.** Modeling, checking, the viewer, and export all run locally, with no nurb account. The AI you talk to runs in the cloud, so designing a part needs an internet connection.
+**Your parts stay on your computer.** Modeling, checking, the viewer, and export all run locally, with no nurb account. The AI you talk to runs in the cloud, so designing a part needs an internet connection. Web research is optional: if you add an Exa API key in **Settings > Agents**, the agent's search queries and the pages it asks for go to Exa through your own account there. When running the engine outside the app, set `EXA_API_KEY` before starting it instead.
 
 ## What you get
 
@@ -60,7 +60,7 @@ The chat inside the app runs the agent you already have: Claude Code, Codex, Ant
 
 **A 3MF that opens ready to print.** Exports default to 3MF with the print settings the part justifies already embedded: infill, walls, and a brim when the checks say the corners will lift. Your slicer opens it tuned, or **Open in** sends it straight to Bambu Studio, OrcaSlicer or PrusaSlicer. STL, STEP, and GLB are one click away.
 
-**Parts that fit the real world.** The dimensions that matter are recorded with how they were measured, and nurb refuses to let the AI guess them. A guess has to be marked as one, and stays marked until somebody picks up a caliper. Paste a photo into the chat and the AI can look at it to recognize the product or standard it has to fit. Attach a PDF, or a 3MF or STL from your slicer, and the AI sees that too.
+**Parts that fit the real world.** The dimensions that matter are recorded with how they were measured or where they were published, and nurb refuses to let the AI guess them. With an Exa key configured, the AI can research datasheets, standards and manufacturers' pages itself and cite what it used. A guess has to be marked as one, and stays marked until somebody picks up a caliper. Paste a photo into the chat and the AI can look at it to recognize the product or standard it has to fit. Attach a PDF, or a 3MF or STL from your slicer, and the AI sees that too.
 
 **Real CAD underneath.** Parts are true B-rep solids on the OCCT kernel, the same math as commercial CAD, not meshes. Chamfers and fillets are real operations, and STEP export means the part opens in Fusion or FreeCAD.
 
