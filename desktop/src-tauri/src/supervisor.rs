@@ -153,7 +153,10 @@ impl Supervisor {
             }
         }
 
-        let result = self.start();
+        let result = self.start().map(|running| {
+            crate::web_search::push_saved_key(&running.info);
+            running
+        });
         let mut kill = None;
         let mut state = self.state.lock().unwrap();
         let response = match result {

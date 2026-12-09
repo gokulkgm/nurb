@@ -44,6 +44,7 @@ import PhonesSetting from "./PhonesSetting";
 import { onPhones, readPhones, type PhonesState } from "./phones";
 import SyncSetting from "./SyncSetting";
 import HardwareSetting from "./HardwareSetting";
+import WebSearchSetting from "./WebSearchSetting";
 import { AGENT_LABEL } from "./Chat";
 
 type SettingsAgent = {
@@ -433,6 +434,7 @@ export default function Settings({
                       {signInError}
                     </p>
                   )}
+                  <WebSearchSetting />
                 </section>
               ) : null}
 

@@ -24,7 +24,7 @@ import time
 import urllib.parse
 import uuid
 
-from . import __version__, db, edit, engine_run, fit_tests, labels, materialize, mcp_server, og, plate, sandbox, share, spec, sync, turntable, variants, workshop
+from . import __version__, db, edit, engine_run, fit_tests, labels, materialize, mcp_server, og, plate, sandbox, share, spec, sync, turntable, variants, web, workshop
 from .platform_support import take_lock
 
 STATE = "serve.json"
@@ -2483,6 +2483,32 @@ def _routes(conn, lock, server, token, pid, lent=None):
 
         return await query(save)
 
+    async def web_search_read(request):
+        """Whether web research is configured, never the key itself."""
+        return JSONResponse(web.status())
+
+    async def web_search_save(request):
+        """Keep the desktop's Exa key in memory for this serve, after checking it when asked."""
+        sent = await body_of(request)
+        key = word(sent, "key", "key must be the Exa API key", 300)
+        if not key:
+            raise _Refused(400, "key must be the Exa API key")
+        validate = sent.get("validate", False)
+        if not isinstance(validate, bool):
+            raise _Refused(400, "validate must be true or false")
+        try:
+            if validate:
+                await anyio.to_thread.run_sync(web.check_key, key)
+            web.set_key(key)
+        except web.WebError as exc:
+            raise _Refused(400, str(exc)) from None
+        return JSONResponse(web.status())
+
+    async def web_search_remove(request):
+        """Forget the desktop's runtime key. An environment key remains, by design."""
+        web.set_key(None)
+        return JSONResponse(web.status())
+
     async def sync_read(request):
         """Where this computer syncs, when it last did, and anything that needs the person."""
         return JSONResponse(await anyio.to_thread.run_sync(sync.status))
@@ -2934,6 +2960,9 @@ def _routes(conn, lock, server, token, pid, lent=None):
         Route("/api/projects/{project_id}/asks/{ask_id}", endpoint=answering(project_answer), methods=["POST"]),
         Route("/api/projects/{project_id}/measurements/{name}", endpoint=answering(project_measurement), methods=["PATCH"]),
         Route("/api/projects/{project_id}/part-links", endpoint=answering(project_part_link), methods=["POST"]),
+        Route("/api/web-search", endpoint=_Bearer(request_response(answering(web_search_read)), token), methods=["GET"]),
+        Route("/api/web-search", endpoint=_Bearer(request_response(answering(web_search_save)), token), methods=["POST"]),
+        Route("/api/web-search", endpoint=_Bearer(request_response(answering(web_search_remove)), token), methods=["DELETE"]),
         Route("/api/sync", endpoint=answering(sync_read)),
         Route("/api/sync", endpoint=answering(sync_now), methods=["POST"]),
         Route("/api/sync/push", endpoint=_Bearer(request_response(answering(sync_push)), token), methods=["POST"]),
