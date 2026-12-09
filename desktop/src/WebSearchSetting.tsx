@@ -15,7 +15,7 @@ const inputClass =
 
 function statusLine(setup: Setup | null) {
   if (!setup) return "Checking web search";
-  if (!setup.configured) return setup.hasKey ? "Key saved" : "Not set up";
+  if (!setup.configured) return setup.hasKey ? "Key saved, not active in the engine" : "Not set up";
   if (setup.source === "settings") return "Ready";
   if (setup.source === "environment") return "Using EXA_API_KEY from the environment";
   return "Ready";
