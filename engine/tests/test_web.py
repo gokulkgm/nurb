@@ -249,3 +249,25 @@ def test_read_web_validates_urls_and_carries_statuses(conn, monkeypatch):
 
     assert body["results"][0]["text"] == "hole spacing is 100 mm"
     assert body["statuses"] == [{"url": "https://example.org/datasheet", "status": "success", "source": "cached"}]
+
+
+def test_read_web_shortens_a_full_batch_instead_of_discarding_it(conn, monkeypatch):
+    project_id = db.create_project(conn, "web")
+    urls = [f"https://example.org/datasheet-{index}" for index in range(5)]
+    monkeypatch.setattr(
+        web,
+        "contents",
+        lambda urls, max_characters, key=None: {
+            "results": [
+                {"title": f"Datasheet {index}", "url": url, "text": "x" * 6000}
+                for index, url in enumerate(urls)
+            ]
+        },
+    )
+
+    body = payload(mcp_server.dispatch(conn, "read_web", {"project_id": project_id, "urls": urls}, BASE))
+
+    assert len(body["results"]) == 5
+    assert all(result["text"] for result in body["results"])
+    assert body["text_truncated"] is True
+    assert all(result["text_truncated"] is True for result in body["results"])

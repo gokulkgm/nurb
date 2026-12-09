@@ -1478,6 +1478,37 @@ def search_web(conn, args, base_url):
     )
 
 
+def _fit_web_batch(payload, cap):
+    """Shorten page text before the MCP cap would throw the whole batch away.
+
+    `max_characters_per_url` is a ceiling, not a promise: a batch of five long pages
+    is worth more shortened than as an overflow notice that costs another Exa read.
+    """
+    if len(_text(payload)) <= cap:
+        return payload
+    results = [result for result in payload.get("results", []) if isinstance(result, dict)]
+    texts = [result.get("text") if isinstance(result.get("text"), str) else "" for result in results]
+    if not any(texts):
+        return payload
+    for scale in (0.95, 0.85, 0.7, 0.5, 0.25, 0.1, 0):
+        shortened = False
+        for result, text in zip(results, texts):
+            keep = int(len(text) * scale)
+            if keep >= len(text):
+                continue
+            shortened = True
+            if keep:
+                result["text"] = text[:keep]
+            else:
+                result.pop("text", None)
+            result["text_truncated"] = True
+        if shortened:
+            payload["text_truncated"] = True
+        if len(_text(payload)) <= cap:
+            return payload
+    return payload
+
+
 def _urls(values):
     urls = []
     for value in values:
@@ -1526,14 +1557,16 @@ def read_web(conn, args, base_url):
         if isinstance(error, dict):
             entry["error"] = _bounded(error.get("tag"), 100) or f"HTTP {error.get('httpStatusCode')}"
         statuses.append({key: value for key, value in entry.items() if value is not None})
-    payload = {
-        "urls": urls,
-        "result_count": len(results),
-        "results": results,
-        "statuses": statuses,
-        "research_note": WEB_NOTE,
-        **_cost(data),
-    }
+    payload = _fit_web_batch(
+        {
+            "result_count": len(results),
+            "results": results,
+            "statuses": statuses,
+            "research_note": WEB_NOTE,
+            **_cost(data),
+        },
+        RESULT_MAX_CHARS,
+    )
     _record(
         conn,
         project["id"],
